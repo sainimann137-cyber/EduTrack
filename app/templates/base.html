@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}EduTrack{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Toastify CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    {% block extra_head %}{% endblock %}
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --text-muted: #64748b;
+            --sidebar-bg: #1e293b;
+            --sidebar-text: #cbd5e1;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --input-bg: #ffffff;
+            --input-text: #1e293b;
+            --table-header-bg: #f8fafc;
+            --accent-color: #3b82f6;
+            --transition-speed: 0.3s;
+            --pill-bg: #ffffff;
+            --pill-text: #1e293b;
+            --pill-border: #e2e8f0;
+            --pill-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --card-hover-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark-mode {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --text-muted: #f8fafc;
+            --sidebar-bg: #0a0a0a;
+            --sidebar-text: #d1d5db;
+            --card-bg: #111111;
+            --card-hover: #1a1a1a;
+            --border-color: rgb(255, 255, 255);
+            --input-bg: #0f0f0f;
+            --input-text: #ffffff;
+            --table-header-bg: #0a0a0a;
+            --accent-glow: 0 0 15px rgba(59, 130, 246, 0.3);
+            --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 20px rgba(0, 0, 0, 0.5);
+            --pill-bg: #0f0f0f;
+            --pill-text: #ffffff;
+            --pill-border: rgba(255, 255, 255, 0.25);
+            --pill-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 10px rgba(255, 255, 255, 0.05);
+            --card-hover-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 20px 25px -5px rgba(0, 0, 0, 0.8);
+        }
+
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif; 
+            transition: background-color var(--transition-speed), color var(--transition-speed); 
+        }
+
+        .sidebar { 
+            height: 100vh; 
+            width: 260px; 
+            position: fixed; 
+            background: var(--sidebar-bg); 
+            color: var(--sidebar-text); 
+            border-right: 1px solid var(--border-color);
+            z-index: 1000; 
+            overflow-y: auto;
+            transition: background var(--transition-speed);
+        }
+
+        .main { margin-left: 260px; padding: 40px; }
+
+        .nav-link { 
+            color: var(--sidebar-text); 
+            padding: 10px 25px; 
+            display: flex; 
+            align-items: center; 
+            text-decoration: none; 
+            transition: var(--transition-speed); 
+            border-radius: 8px; 
+            margin: 2px 15px;
+        }
+
+        .nav-link:hover { background: #1a1a1a; color: white; }
+        .nav-link.active { 
+            background: var(--accent-color); 
+            color: white; 
+            box-shadow: var(--accent-glow);
+        }
+        .nav-icon { width: 24px; text-align: center; margin-right: 10px; }
+
+        /* Logo Styles */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .logo-text {
+            color: #ffffff !important;
+            font-weight: 700;
+            font-size: 20px;
+            letter-spacing: 0.5px;
+            transition: color var(--transition-speed);
+        }
+        .logo-text:hover {
+            color: #3b82f6 !important;
+            cursor: pointer;
+        }
+
+        h1, h2, h3, h4, h5, h6 { color: var(--text-color) !important; font-weight: 700 !important; }
+        .text-muted, .text-secondary { color: var(--text-muted) !important; }
+        .bg-light { background-color: var(--table-header-bg) !important; }
+        .table-light { --bs-table-bg: var(--table-header-bg); }
+        .table { color: var(--text-color) !important; }
+        
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 2000;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        @media (max-width: 992px) {
+            .mobile-toggle { display: flex; }
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+            .sidebar.active { transform: translateX(0); }
+            .main { margin-left: 0 !important; padding: 20px !important; }
+        }
+        
+        .card { 
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color); 
+            border-radius: 12px; 
+            box-shadow: var(--pill-shadow); 
+            transition: all var(--transition-speed) ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--card-hover-shadow);
+        }
+
+        .dark-mode .card {
+            box-shadow: var(--card-shadow);
+        }
+
+        .dark-mode .card:hover {
+            background-color: var(--card-hover);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: var(--card-hover-shadow);
+        }
+
+        /* Dark Mode Specific Overrides for Common Classes */
+        .dark-mode .text-muted, 
+        .dark-mode .text-secondary { color: var(--text-muted) !important; }
+        .dark-mode .bg-light { background-color: var(--table-header-bg) !important; }
+        .dark-mode .table { color: var(--text-color); border-color: var(--border-color); }
+        .dark-mode .table-light { background-color: var(--table-header-bg); color: var(--text-color); }
+        .dark-mode .table-hover tbody tr:hover { background-color: var(--card-hover); }
+        
+        .form-control, .form-select { 
+            background-color: var(--input-bg); 
+            color: var(--input-text); 
+            border: 1px solid var(--border-color); 
+            border-radius: 10px;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--input-bg);
+            color: var(--input-text);
+            border-color: var(--accent-color);
+            box-shadow: var(--accent-glow);
+            outline: none;
+        }
+
+        .dark-mode .modal-content { 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 30px rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            transition: all var(--transition-speed) ease;
+        }
+        .dark-mode .modal-header { border-bottom: 1px solid var(--border-color); }
+        .dark-mode .modal-footer { border-top: 1px solid var(--border-color); }
+        .dark-mode .btn-close { filter: invert(1) grayscale(100%) brightness(200%); opacity: 0.7; transition: opacity 0.2s; }
+        .dark-mode .btn-close:hover { opacity: 1; }
+        .dark-mode select.premium-pill { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e"); }
+
+        /* Skeleton Loader Styles */
+        .skeleton { animation: skeleton-loading 1s linear infinite alternate; border-radius: 4px; }
+        .skeleton-text { width: 100%; height: 16px; margin-bottom: 8px; border-radius: 4px; }
+        .skeleton-avatar { width: 40px; height: 40px; border-radius: 50%; }
+        @keyframes skeleton-loading { 0% { background-color: #e2e8f0; } 100% { background-color: #cbd5e1; } }
+        .dark-mode .skeleton { animation: skeleton-loading-dark 1s linear infinite alternate; }
+        @keyframes skeleton-loading-dark { 0% { background-color: #334155; } 100% { background-color: #475569; } }
+
+        /* Premium Component Highlight Utilities */
+        .top-control-btn, .premium-pill {
+            background-color: var(--pill-bg) !important;
+            border: 1px solid var(--pill-border) !important;
+            border-radius: 999px !important;
+            padding: 0 25px !important;
+            height: 45px !important;
+            display: inline-flex;
+            align-items: center;
+            color: var(--pill-text) !important;
+            box-shadow: var(--pill-shadow);
+            transition: all 0.25s ease !important;
+            font-size: 0.9rem !important;
+            font-weight: 500 !important;
+        }
+
+        .top-control-btn:hover, .top-control-btn:focus,
+        .premium-pill:hover, .premium-pill:focus {
+            border-color: var(--accent-color) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+            outline: none !important;
+        }
+
+        .dark-mode .top-control-btn:hover, .dark-mode .top-control-btn:focus,
+        .dark-mode .premium-pill:hover, .dark-mode .premium-pill:focus {
+            border-color: rgba(255, 255, 255, 0.5) !important;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 12px rgba(255, 255, 255, 0.15) !important;
+            background-color: #1a1a1a !important;
+        }
+
+        .smart-ai-heading { color: var(--text-color); transition: all var(--transition-speed) ease; }
+        .dark-mode .smart-ai-heading { text-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
+
+        /* Specific fix for select height in some browsers */
+        select.top-control-btn, select.premium-pill {
+            line-height: 45px !important;
+            padding-right: 40px !important;
+        }
+        
+        ::placeholder { color: var(--text-muted) !important; opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('active')">
+        <i class="fas fa-bars"></i>
+    </button>
+    <div class="sidebar shadow pb-4">
+        <div class="p-4 border-bottom border-secondary mb-3 logo-container">
+            <div class="logo">
+                <i class="fas fa-university text-primary fs-4"></i>
+                <span class="logo-text">EduTrack</span>
+            </div>
+        </div>
+        
+        <div class="px-4 mt-2 text-muted small fw-bold mb-2">MAIN</div>
+        {% if current_user.role in ['admin', 'teacher'] %}
+        <a href="{{ url_for('admin.index') }}" class="nav-link {% if request.endpoint == 'admin.index' %}active{% endif %}"><i class="fas fa-home nav-icon"></i> Dashboard</a>
+        {% else %}
+        <a href="{{ url_for('auth.student_dashboard') }}" class="nav-link {% if request.endpoint == 'auth.student_dashboard' %}active{% endif %}"><i class="fas fa-home nav-icon"></i> My Dashboard</a>
+        {% endif %}
+
+        {% if current_user.role == 'admin' %}
+        <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#addModal"><i class="fas fa-plus-circle nav-icon"></i> Add Student</a>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'teacher'] %}
+        <a href="{{ url_for('admin.records') }}" class="nav-link {% if request.endpoint == 'admin.records' %}active{% endif %}"><i class="fas fa-search nav-icon"></i> Smart Search</a>
+        <a href="{{ url_for('admin.profiles') }}" class="nav-link {% if request.endpoint == 'admin.profiles' %}active{% endif %}"><i class="fas fa-id-card nav-icon"></i> Student Profiles</a>
+        <a href="{{ url_for('admin.attendance') }}" class="nav-link {% if request.endpoint == 'admin.attendance' %}active{% endif %}"><i class="fas fa-calendar-check nav-icon"></i> Attendance</a>
+        {% endif %}
+        
+        <div class="px-4 mt-4 text-muted small fw-bold mb-2">SYSTEM</div>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.settings') }}" class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}"><i class="fas fa-cog nav-icon"></i> Settings</a>
+        {% endif %}
+        <a href="#" class="nav-link" onclick="toggleDarkMode()"><i class="fas fa-moon nav-icon"></i> Dark Mode</a>
+        <a href="{{ url_for('auth.logout') }}" class="nav-link text-danger mt-3"><i class="fas fa-sign-out-alt nav-icon"></i> Logout</a>
+    </div>
+
+    <div class="main">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Global Add Student Modal -->
+    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+    <div class="modal fade" id="addModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold">Enroll New Student</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body p-4">
+            <form action="{{ url_for('admin.add_student') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
+                    <input type="text" name="name" class="form-control premium-pill" placeholder="Enter name..." required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Email Address</label>
+                    <input type="email" name="email" class="form-control premium-pill" placeholder="student@example.com">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Select Course</label>
+                    <select name="course" class="form-select premium-pill" required>
+                        <option value="" disabled selected>Choose a course...</option>
+                        <option value="B.Tech CS">B.Tech CS</option>
+                        <option value="BCA">BCA</option>
+                        <option value="MCA">MCA</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-3 fw-bold rounded-pill shadow-sm" style="box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4) !important;">
+                    <i class="fas fa-check-circle me-2"></i>Confirm Enrollment
+                </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Floating Chatbot Widget -->
+    <div id="chatbot-container" class="position-fixed bottom-0 end-0 m-4 z-3 shadow" style="display: none; width: 300px; border-radius: 12px; background: var(--card-bg); overflow: hidden; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
+        <div class="bg-primary text-white p-2 d-flex justify-content-between align-items-center">
+            <strong><i class="fas fa-robot"></i> EduBot</strong>
+            <button onclick="document.getElementById('chatbot-container').style.display='none'" class="btn-close btn-close-white" style="font-size: 0.8rem;"></button>
+        </div>
+        <div id="chatbot-messages" class="p-2" style="height: 250px; overflow-y: auto; background: var(--bg-color); font-size: 0.9rem; color: var(--text-color);">
+            <div class="mb-2 text-start"><span class="badge p-2 text-wrap text-start" style="background: var(--card-hover); color: var(--text-color);">Hi! I am EduBot. Try asking: "Who is the top student?" or "How many students are at risk?"</span></div>
+        </div>
+        <div class="p-2 border-top d-flex" style="background: var(--card-bg); border-color: var(--border-color) !important;">
+            <input type="text" id="chatbot-input" class="form-control form-control-sm me-2" placeholder="Ask a question..." onkeypress="if(event.key==='Enter') sendChatMessage()" style="background: var(--input-bg); color: var(--input-text);">
+            <button onclick="sendChatMessage()" class="btn btn-sm btn-primary"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    <button onclick="document.getElementById('chatbot-container').style.display='block'" class="btn btn-primary rounded-circle shadow-lg position-fixed bottom-0 end-0 m-4 z-2" style="width: 50px; height: 50px;"><i class="fas fa-comment-dots fs-4"></i></button>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        // Global Configuration for Frontend
+        const EduTrack = {
+            endpoints: {
+                dashboard: "{{ url_for('admin.dashboard_data') }}",
+                chatbot: "{{ url_for('api.chatbot') }}",
+                getStudents: "{{ url_for('api.get_students') }}",
+                deleteStudent: "/api/students/"
+            },
+            csrfToken: "{{ csrf_token() }}"
+        };
+
+        // WebSockets Setup
+        const socket = io();
+        socket.on('dashboard_update', function() {
+            if (typeof fetchDashboardData === 'function') fetchDashboardData();
+            if (typeof fetchStudents === 'function') fetchStudents();
+            showToast("Live Sync: Database updated remotely!", "info");
+        });
+
+        // Theme Management
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                document.body.classList.add('dark-mode');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark-mode');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.body.classList.contains('dark-mode');
+            applyTheme(isDark ? 'light' : 'dark');
+            if (typeof fetchDashboardData === 'function') fetchDashboardData();
+            showToast(`Theme switched to ${isDark ? 'Light' : 'Dark'} Mode`, 'info');
+        }
+
+        // Initialize Theme
+        const savedTheme = localStorage.getItem('theme');
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme) {
+            applyTheme(savedTheme);
+        } else if (systemDark) {
+            applyTheme('dark');
+        }
+
+        // Toast Notification System
+        function showToast(message, type = "success") {
+            const colors = {
+                success: "#10b981",
+                danger: "#ef4444",
+                warning: "#f59e0b",
+                info: "#3b82f6"
+            };
+            Toastify({
+                text: message,
+                duration: 4000,
+                close: true,
+                gravity: "top",
+                position: "right",
+                stopOnFocus: true,
+                style: {
+                    background: colors[type] || colors.success,
+                    borderRadius: "12px",
+                    boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
+                    fontSize: "0.9rem",
+                    fontWeight: "600"
+                }
+            }).showToast();
+        }
+
+        // Flash Messages to Toasts Bridge
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              showToast("{{ msg }}", "{{ cat }}");
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        // Mobile Sidebar Closing Logic
+        document.addEventListener('click', (e) => {
+            const sidebar = document.querySelector('.sidebar');
+            const toggle = document.querySelector('.mobile-toggle');
+            if (window.innerWidth <= 992 && sidebar && toggle && !sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatbot-input');
+            const msg = input.value.trim();
+            if(!msg) return;
+            
+            const msgContainer = document.getElementById('chatbot-messages');
+            msgContainer.innerHTML += `<div class="mb-2 text-end"><span class="badge bg-primary p-2 text-wrap text-start">${msg}</span></div>`;
+            input.value = '';
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+            
+            try {
+                const res = await fetch(EduTrack.endpoints.chatbot, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': EduTrack.csrfToken},
+                    body: JSON.stringify({message: msg})
+                });
+                const data = await res.json();
+                msgContainer.innerHTML += `<div class="mb-2 text-start"><span class="badge p-2 text-wrap text-start" style="background: var(--card-hover); color: var(--text-color);">${data.reply}</span></div>`;
+                msgContainer.scrollTop = msgContainer.scrollHeight;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard | EduTrack{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-12">
+        <div class="card p-5 text-center shadow-sm border-0" style="background: linear-gradient(135deg, #6366f1, #4f46e5); color: white;">
+            <h1 class="fw-bold mb-3">Welcome, {{ current_user.username }}!</h1>
+            <p class="lead">Track your academic progress and attendance in real-time.</p>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm border-0 h-100">
+            <h5 class="fw-bold mb-4"><i class="fas fa-graduation-cap text-primary me-2"></i>My Academics</h5>
+            <p class="text-muted">Academic details for student users will be listed here in the next update.</p>
+            <div class="alert alert-info py-2 small">Note: Currently, only Admin and Teacher accounts can manage records.</div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm border-0 h-100">
+            <h5 class="fw-bold mb-4"><i class="fas fa-calendar-alt text-success me-2"></i>Attendance Overview</h5>
+            <p class="text-muted">Real-time attendance tracking is active. Check with your teacher if records are missing.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

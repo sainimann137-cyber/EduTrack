@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Smart Records | EduTrack{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Student Database</h2>
+        <p class="text-muted small">Real-time search and management. Showing <span id="dynamic-total" class="fw-bold text-primary">0</span> records.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.export_csv') }}" class="btn btn-outline-success rounded-pill btn-sm"><i class="fas fa-file-csv me-1"></i>Export CSV</a>
+        <a href="{{ url_for('admin.export_pdf') }}" class="btn btn-outline-danger rounded-pill btn-sm"><i class="fas fa-file-pdf me-1"></i>Export PDF</a>
+    </div>
+</div>
+
+<div class="card p-4 shadow-sm mb-4">
+    <div class="row g-3">
+        <div class="col-md-8">
+            <div class="input-group">
+                <span class="input-group-text border-end-0" style="background-color: var(--input-bg);"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" id="search-input" class="form-control border-start-0 ps-0" placeholder="Search by name or roll number...">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select id="course-filter" class="form-select">
+                <option value="">All Courses</option>
+                <option value="B.Tech CS">B.Tech CS</option>
+                <option value="BCA">BCA</option>
+                <option value="MCA">MCA</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="card p-0 shadow-sm overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Course</th>
+                    <th>Attendance</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="students-tbody">
+                {% for student in students %}
+                <tr>
+                    <td class="fw-bold text-secondary">#{{ student.id }}</td>
+                    <td>
+                        <div class="fw-bold text-primary">{{ student.name }}</div>
+                        <div class="small text-muted"><i class="fas fa-id-badge me-1"></i>{{ student.roll_no }}</div>
+                    </td>
+                    <td><span class="badge bg-secondary">{{ student.course }}</span></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 6px;">
+                                <div class="progress-bar {% if student.attendance_pct < 75 %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ student.attendance_pct }}%"></div>
+                            </div>
+                            <span class="small fw-bold">{{ student.attendance_pct }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('admin.student_profile', id=student.id) }}" class="btn btn-sm btn-outline-primary rounded-pill"><i class="fas fa-eye"></i> View</a>
+                        <button onclick="deleteStudent({{ student.id }})" class="btn btn-sm btn-outline-danger rounded-pill"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">
+                        <i class="fas fa-database fa-3x mb-3"></i><br>
+                        No records found in the database.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="/static/js/main.js"></script>
+{% endblock %}

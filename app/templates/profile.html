@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Profile | {{ student.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{{ url_for('admin.records') }}" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-2"></i>Back to Records</a>
+    <h2 class="fw-bold mb-0">Student Profile</h2>
+</div>
+
+<div class="row g-4">
+    <!-- Profile Info -->
+    <div class="col-md-4">
+        <div class="card p-4 text-center h-100 shadow-sm">
+            {% if student.photo_path %}
+                <img src="{{ url_for('static', filename=student.photo_path) }}" class="mx-auto mb-3" style="width:150px; height:150px; object-fit:cover; border-radius:50%; border: 4px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1);" alt="Profile">
+            {% else %}
+                <div class="mx-auto mb-3 bg-secondary d-flex align-items-center justify-content-center text-white" style="width:150px; height:150px; border-radius:50%; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                    <i class="fas fa-user fa-4x"></i>
+                </div>
+            {% endif %}
+            <h4 class="fw-bold">{{ student.name }}</h4>
+            <p class="text-muted mb-1">{{ student.course }} | Roll: <span class="badge bg-secondary">{{ student.roll_no }}</span></p>
+            <p class="text-muted small"><i class="fas fa-envelope me-2"></i>{{ student.email or 'No email provided' }}</p>
+            
+            <hr>
+            
+            <h6 class="fw-bold text-start text-primary"><i class="fas fa-robot me-2"></i>AI Prediction Engine</h6>
+            <div class="alert alert-info text-start small mb-0 border-0 shadow-sm">
+                <i class="fas fa-lightbulb text-warning me-1"></i> <strong>Analysis:</strong> {{ ai_prediction }}
+            </div>
+            
+            {% if current_user.role in ['admin', 'teacher'] %}
+            <div class="d-grid mt-3">
+                <a href="{{ url_for('admin.student_report', id=student.id) }}" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="fas fa-file-pdf me-1"></i>Download Transcript
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Details & Uploads -->
+    <div class="col-md-8">
+        <div class="card p-4 mb-4 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Academic Status</h5>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal"><i class="fas fa-edit me-1"></i> Edit Details</button>
+            </div>
+            <div class="row text-center mb-2">
+                <div class="col">
+                    <h3 class="fw-bold text-success">{{ student.marks }}%</h3>
+                    <span class="text-muted small">Current Marks</span>
+                </div>
+                <div class="col border-start border-end">
+                    <h3 class="fw-bold {% if student.attendance_pct < 75 %}text-danger{% else %}text-warning{% endif %}">{{ "%.1f"|format(student.attendance_pct) }}%</h3>
+                    <span class="text-muted small">Attendance</span>
+                </div>
+                <div class="col">
+                    <h5 class="fw-bold text-info mt-2">{{ student.created_at.strftime('%b %d, %Y') }}</h5>
+                    <span class="text-muted small">Enrollment Date</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card p-4 shadow-sm">
+            <h5 class="fw-bold mb-3">Document Management</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <form action="{{ url_for('admin.upload_file', id=student.id) }}" method="POST" enctype="multipart/form-data" class="border p-3 rounded h-100">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <label class="form-label small fw-bold"><i class="fas fa-camera me-1"></i> Upload Profile Photo</label>
+                        <input type="hidden" name="file_type" value="photo">
+                        <input type="file" name="file" class="form-control form-control-sm mb-3" accept="image/*" required>
+                        <button class="btn btn-sm btn-primary w-100 rounded-pill">Upload Photo</button>
+                    </form>
+                </div>
+                <div class="col-md-6">
+                    <form action="{{ url_for('admin.upload_file', id=student.id) }}" method="POST" enctype="multipart/form-data" class="border p-3 rounded bg-light h-100">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <label class="form-label small fw-bold"><i class="fas fa-file-pdf me-1"></i> Upload PDF Document</label>
+                        <input type="hidden" name="file_type" value="document">
+                        <input type="file" name="file" class="form-control form-control-sm mb-3" accept=".pdf" required>
+                        <button class="btn btn-sm btn-success w-100 rounded-pill">Upload PDF</button>
+                    </form>
+                </div>
+            </div>
+            {% if student.document_path %}
+                <div class="mt-4 alert alert-secondary p-3 d-flex justify-content-between align-items-center shadow-sm">
+                    <span class="fw-bold small"><i class="fas fa-file-pdf text-danger fa-lg me-2"></i> Official Document Uploaded</span>
+                    <a href="{{ url_for('static', filename=student.document_path) }}" target="_blank" class="btn btn-sm btn-dark px-3 rounded-pill">View PDF</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+    <div class="modal-content">
+        <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Edit Student Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+        <form action="{{ url_for('admin.update_student') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input type="hidden" name="id" value="{{ student.id }}">
+            <label class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
+            <input type="text" name="name" class="form-control premium-pill mb-3" value="{{ student.name }}" required>
+            <label class="form-label small fw-bold text-muted text-uppercase">Email</label>
+            <input type="email" name="email" class="form-control premium-pill mb-3" value="{{ student.email or '' }}">
+            <label class="form-label small fw-bold text-muted text-uppercase">Course</label>
+            <select name="course" class="form-select premium-pill mb-3" required>
+                <option value="B.Tech CS" {% if student.course == 'B.Tech CS' %}selected{% endif %}>B.Tech CS</option>
+                <option value="BCA" {% if student.course == 'BCA' %}selected{% endif %}>BCA</option>
+                <option value="MCA" {% if student.course == 'MCA' %}selected{% endif %}>MCA</option>
+            </select>
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Marks (%)</label>
+                    <input type="number" step="0.1" name="marks" class="form-control premium-pill mb-3" value="{{ student.marks }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Attendance (%)</label>
+                    <input type="number" step="0.1" name="attendance_pct" class="form-control premium-pill mb-4" value="{{ student.attendance_pct }}">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-3 fw-bold rounded-pill shadow-sm" style="box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4) !important;">Save Changes</button>
+        </form>
+        </div>
+    </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | EduTrack{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .hover-lift:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; z-index: 10; }
+    .insight-card { border-left: 4px solid var(--accent-color); }
+    .ai-gradient { background: linear-gradient(135deg, var(--card-bg), var(--bg-color)); border: 1px solid var(--border-color); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Interactive Analytics</h2>
+    
+    <div class="d-flex gap-3">
+        <form class="d-flex" onsubmit="event.preventDefault(); window.location.href='{{ url_for('admin.records') }}?q=' + document.getElementById('dashSearch').value;">
+            <input type="text" id="dashSearch" class="form-control top-control-btn" placeholder="Live search students (Press Enter)">
+        </form>
+        
+        <select id="dashCourseFilter" class="form-select top-control-btn" onchange="fetchDashboardData()">
+            <option value="">All Courses</option>
+            <option value="B.Tech CS">B.Tech CS</option>
+            <option value="BCA">BCA</option>
+            <option value="MCA">MCA</option>
+        </select>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Total Students -->
+    <div class="col-md-3">
+        <div class="card p-4 h-100 border-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted fw-bold text-uppercase">Total Students</small>
+                    <h2 class="fw-bold mb-0 mt-1" id="stat-total">...</h2>
+                </div>
+                <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary">
+                    <i class="fas fa-users fa-lg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Avg Marks -->
+    <div class="col-md-3">
+        <div class="card p-4 h-100 border-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted fw-bold text-uppercase">Avg Performance</small>
+                    <h2 class="fw-bold mb-0 mt-1" id="stat-avg-marks">...</h2>
+                </div>
+                <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success">
+                    <i class="fas fa-chart-line fa-lg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avg Attendance -->
+    <div class="col-md-3">
+        <div class="card p-4 h-100 border-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted fw-bold text-uppercase">Avg Attendance</small>
+                    <h2 class="fw-bold mb-0 mt-1" id="stat-avg-att">...</h2>
+                </div>
+                <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info">
+                    <i class="fas fa-calendar-check fa-lg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- At Risk -->
+    <div class="col-md-3">
+        <div class="card p-4 h-100 border-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted fw-bold text-uppercase">Students At Risk</small>
+                    <h2 class="fw-bold mb-0 mt-1 text-danger" id="stat-at-risk">...</h2>
+                </div>
+                <div class="bg-danger bg-opacity-10 p-3 rounded-circle text-danger">
+                    <i class="fas fa-exclamation-triangle fa-lg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Smart Insights Panel -->
+    <div class="col-12">
+        <div class="card p-4 border-0 ai-gradient">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0 smart-ai-heading"><i class="fas fa-brain text-primary me-2"></i>Smart AI Insights</h5>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-dark rounded-pill px-3 shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-download me-1"></i> Advanced Export
+                    </button>
+                    <ul class="dropdown-menu shadow">
+                        <li><a class="dropdown-item" href="{{ url_for('admin.export_csv') }}"><i class="fas fa-file-csv text-success me-2"></i> Export to CSV</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="alert('Client-side PDF generation triggered!'); window.print();"><i class="fas fa-file-pdf text-danger me-2"></i> Export to PDF</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="alert('Client-side Excel generation triggered!');"><i class="fas fa-file-excel text-success me-2"></i> Export to Excel</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            {% if current_user.role == 'admin' %}
+            <form action="{{ url_for('admin.upload_csv') }}" method="POST" enctype="multipart/form-data" class="d-flex gap-2 mb-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="file" name="csv_file" class="form-control form-control-sm" accept=".csv" required>
+                <button type="submit" class="btn btn-sm btn-success fw-bold"><i class="fas fa-upload"></i> Upload</button>
+            </form>
+            {% endif %}
+            <div id="ai-insights-content" class="mt-3">
+                <!-- Smart AI Insights loaded dynamically via JS -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card p-4 shadow-sm hover-lift border-0 h-100">
+            <h6 class="fw-bold mb-3"><i class="fas fa-chart-pie text-info me-2"></i>Course Distribution <small class="text-muted fw-normal">(Click segment)</small></h6>
+            <div style="height: 250px;"><canvas id="courseChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card p-4 shadow-sm hover-lift border-0 h-100">
+            <h6 class="fw-bold mb-3"><i class="fas fa-chart-line text-warning me-2"></i>Enrollment Trends (Time Series)</h6>
+            <div style="height: 250px;"><canvas id="trendChart"></canvas></div>
+        </div>
+    </div>
+    
+    <div class="col-md-12">
+        <div class="card p-4 shadow-sm hover-lift border-0">
+            <h6 class="fw-bold mb-3"><i class="fas fa-trophy text-warning me-2"></i>Top Performers Comparison</h6>
+            <div style="height: 300px;"><canvas id="perfChart"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let courseChart, perfChart, trendChart;
+    
+    // Manual Data Injection (from Flask)
+    const initialCourseLabels = {{ course_labels | default([]) | tojson }};
+    const initialCourseData = {{ course_data | default([]) | tojson }};
+
+    document.addEventListener("DOMContentLoaded", function () {
+        // Initial Course Chart Render (Immediate)
+        renderCourseChart(initialCourseLabels, initialCourseData);
+        
+        // Load the rest of the dashboard data
+        fetchDashboardData();
+    });
+
+    function renderCourseChart(labels, dataValues) {
+        const ctx = document.getElementById('courseChart');
+        if(!ctx) return;
+        
+        const textColor = getComputedStyle(document.body).getPropertyValue('--text-color').trim();
+        
+        if(courseChart) courseChart.destroy();
+        courseChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: dataValues,
+                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: { 
+                maintainAspectRatio: false, 
+                cutout: '75%',
+                plugins: { 
+                    legend: { 
+                        position: 'right',
+                        labels: { color: textColor }
+                    } 
+                },
+                onClick: (e, elements) => {
+                    if(elements.length > 0) {
+                        const idx = elements[0].index;
+                        const courseName = labels[idx];
+                        window.location.href = `{{ url_for('admin.records') }}?course=${encodeURIComponent(courseName)}`;
+                    }
+                }
+            }
+        });
+    }
+
+    // Fetch and Render Dashboard Data
+    async function fetchDashboardData() {
+        const course = document.getElementById('dashCourseFilter').value;
+        const url = new URL(EduTrack.endpoints.dashboard, window.location.origin);
+        if (course) url.searchParams.append('course', course);
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            if (!data.success) return;
+            
+            // Update KPI Cards
+            document.getElementById('stat-total').innerText = data.total;
+            document.getElementById('stat-avg-marks').innerText = data.insights.avg_marks;
+            document.getElementById('stat-avg-att').innerText = `${data.averages.attendance}%`;
+            document.getElementById('stat-at-risk').innerText = data.insights.at_risk_count;
+            
+            // Render Course Chart with fresh data
+            renderCourseChart(data.courses.labels, data.courses.data);
+            
+            // Render Smart AI Insights
+            const insightsContainer = document.getElementById('ai-insights-content');
+            const ins = data.insights;
+            
+            let insightsHTML = `
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-4 rounded border ${ins.at_risk_count > 0 ? 'border-danger border-opacity-25' : 'border-success border-opacity-25'}" style="background-color: rgba(255,255,255,0.02);">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas ${ins.at_risk_count > 0 ? 'fa-exclamation-triangle text-danger' : 'fa-check-circle text-success'} me-2"></i>
+                                <span class="fw-bold small text-uppercase">Academic Risk</span>
+                            </div>
+                            <h4 class="fw-bold mb-0">${ins.at_risk_count} Students At Risk</h4>
+                            <p class="text-muted small mb-0 mt-1">Based on attendance (<65%) and performance (<40%)</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-4 rounded border border-warning border-opacity-25" style="background-color: rgba(255,255,255,0.02);">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-trophy text-warning me-2"></i>
+                                <span class="fw-bold small text-uppercase">Top Performer</span>
+                            </div>
+                            <h4 class="fw-bold mb-0">${ins.top_student}</h4>
+                            <p class="text-muted small mb-0 mt-1">Highest overall score in the current filter.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 p-4 rounded bg-primary bg-opacity-10 border border-primary border-opacity-10">
+                    <h6 class="fw-bold small text-uppercase mb-3 text-primary"><i class="fas fa-lightbulb me-2"></i>Strategic Recommendations</h6>
+                    <ul class="list-unstyled mb-0">
+                        ${ins.recommendations.map(r => `<li class="mb-2 d-flex align-items-center"><i class="fas fa-chevron-right text-primary me-3 small" style="font-size: 0.7rem;"></i><span class="text-secondary">${r}</span></li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            insightsContainer.innerHTML = insightsHTML;
+            
+            // Render Trends Line Chart
+            const chartTextColor = getComputedStyle(document.body).getPropertyValue('--text-color').trim();
+            const gridColor = document.body.classList.contains('dark-mode') ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
+
+            if(trendChart) trendChart.destroy();
+            trendChart = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: data.trends.labels,
+                    datasets: [{
+                        label: 'New Enrollments',
+                        data: data.trends.data,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { labels: { color: chartTextColor } } },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { color: chartTextColor, stepSize: 1 },
+                            grid: { color: gridColor }
+                        },
+                        x: {
+                            ticks: { color: chartTextColor },
+                            grid: { display: false }
+                        }
+                    } 
+                }
+            });
+            
+            // Render Performance Bar Chart
+            if(perfChart) perfChart.destroy();
+            perfChart = new Chart(document.getElementById('perfChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.top_performers.labels,
+                    datasets: [{
+                        label: 'Marks %',
+                        data: data.top_performers.data,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 6
+                    }]
+                },
+                options: { 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { labels: { color: chartTextColor } } },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            max: 100,
+                            ticks: { color: chartTextColor },
+                            grid: { color: gridColor }
+                        },
+                        x: {
+                            ticks: { color: chartTextColor },
+                            grid: { display: false }
+                        }
+                    } 
+                }
+            });
+
+            console.log("Dashboard Charts Data Verification:");
+            console.log(" - Trends Labels:", data.trends.labels, "Data:", data.trends.data);
+            console.log(" - Top Performers Labels:", data.top_performers.labels, "Data:", data.top_performers.data);
+            console.log(" - Courses Labels:", data.courses.labels, "Data:", data.courses.data);
+            
+        } catch(e) {
+            console.error("Dashboard fetch error:", e);
+        }
+    }
+    
+    // Initial Load & Socket Setup
+    document.addEventListener('DOMContentLoaded', () => {
+        fetchDashboardData();
+        // setInterval(fetchDashboardData, 10000); // Polling replaced by WebSockets
+    });
+</script>
+{% endblock %}
